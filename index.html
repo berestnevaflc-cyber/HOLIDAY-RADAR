@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Holiday Radar — Радар праздников</title>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-gradient: linear-gradient(135deg, #f5c9a0 0%, #e8b4c8 35%, #c5b8e8 65%, #a8b4e8 100%);
+      --header-bg: linear-gradient(90deg, #1a1f4e 0%, #2d3270 100%);
+      --surface: rgba(255,255,255,0.82);
+      --surface2: rgba(255,255,255,0.55);
+      --border: rgba(80,80,160,0.14);
+      --border2: rgba(80,80,160,0.26);
+      --text: #1e2240;
+      --muted: #7878a0;
+      --accent: #3b4fbf;
+      --accent-dim: rgba(59,79,191,0.13);
+      --red: #b03030;
+      --red-dim: rgba(176,48,48,0.09);
+    }
+
+    body {
+      font-family: 'Manrope', sans-serif;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--header-bg);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 16px rgba(20,20,60,0.18);
+    }
+
+    .logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      color: #fff;
+      text-transform: uppercase;
+    }
+
+    .logo em {
+      font-style: normal;
+      color: #f5c9a0;
+    }
+
+    #header-date {
+      font-size: 13px;
+      color: rgba(255,255,255,0.55);
+      font-family: 'Space Mono', monospace;
+    }
+
+    .main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem;
+    }
+
+    .hero {
+      margin-bottom: 2rem;
+    }
+
+    .hero h1 {
+      font-size: 30px;
+      font-weight: 300;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: #1a1f4e;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tab-btn {
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 18px;
+      border-radius: 100px;
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .search-input {
+      margin-left: auto;
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      padding: 7px 16px;
+      border-radius: 100px;
+      border: 1px solid var(--border2);
+      background: var(--surface);
+      color: var(--text);
+      width: 210px;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      transition: box-shadow 0.2s;
+    }
+
+    .stat-card:hover { box-shadow: 0 4px 20px rgba(59,79,191,0.12); }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 300;
+      font-family: 'Space Mono', monospace;
+      color: var(--text);
+    }
+
+    .stat-value.accent { color: var(--accent); }
+
+    .loading {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: var(--red-dim);
+      border: 1px solid rgba(176,48,48,0.2);
+      border-radius: 12px;
+      padding: 1.25rem;
+      font-size: 14px;
+      color: var(--red);
+      display: none;
+    }
+
+    .date-group {
+      margin-bottom: 1.75rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .date-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .date-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #1a1f4e;
+      letter-spacing: 0.07em;
+      opacity: 0.65;
+    }
+
+    .today-badge {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: var(--accent-dim);
+      color: var(--accent);
+      padding: 2px 10px;
+      border-radius: 100px;
+      border: 1px solid rgba(59,79,191,0.22);
+    }
+
+    .holiday-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .holiday-row {
+      display: flex;
+      align-items: center;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      transition: background 0.15s;
+    }
+
+    .holiday-row:last-child { border-bottom: none; }
+    .holiday-row:hover { background: rgba(255,255,255,0.5); }
+
+    .flag {
+      font-size: 20px;
+      width: 28px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .holiday-info { flex: 1; min-width: 0; }
+
+    .holiday-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .holiday-name-en {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .country-name {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 3rem 2rem;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      font-size: 12px;
+      color: #1a1f4e;
+      opacity: 0.5;
+      margin-top: 3rem;
+    }
+
+    footer a { color: inherit; text-decoration: underline; }
+
+    @media (max-width: 600px) {
+      .main { padding: 1.5rem 1rem; }
+      .hero h1 { font-size: 22px; }
+      .stats-row { grid-template-columns: repeat(3, 1fr); }
+      .search-input { width: 100%; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Holiday<em>/</em>Radar</div>
+  <div id="header-date">—</div>
+</header>
+
+<div class="main">
+  <div class="hero">
+    <h1>Праздники <em>по всему миру</em> прямо сейчас</h1>
+  </div>
+
+  <div class="controls">
+    <button class="tab-btn active" onclick="setView('today', event)">Сегодня</button>
+    <button class="tab-btn" onclick="setView('week', event)">+7 дней</button>
+    <button class="tab-btn" onclick="setView('month', event)">+30 дней</button>
+    <input class="search-input" type="text" id="search" placeholder="Поиск по стране..." oninput="renderHolidays()" />
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Сегодня</div><div class="stat-value accent" id="stat-today">—</div></div>
+    <div class="stat-card"><div class="stat-label">Стран</div><div class="stat-value" id="stat-countries">—</div></div>
+    <div class="stat-card"><div class="stat-label">Всего в периоде</div><div class="stat-value" id="stat-total">—</div></div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    Загружаем данные о праздниках...
+  </div>
+
+  <div class="error-box" id="error-box">
+    Не удалось загрузить данные. Проверьте подключение к интернету и обновите страницу.
+  </div>
+
+  <div id="holiday-list"></div>
+</div>
+
+<footer>
+  Данные: <a href="https://date.nager.at" target="_blank">Nager.Date API</a> — открытый бесплатный источник праздников 100+ стран
+</footer>
+
+<script>
+  const flagMap = {
+    'CN':'🇨🇳','IN':'🇮🇳','US':'🇺🇸','DE':'🇩🇪','FR':'🇫🇷','GB':'🇬🇧','JP':'🇯🇵',
+    'TR':'🇹🇷','PL':'🇵🇱','NL':'🇳🇱','IT':'🇮🇹','ES':'🇪🇸','BR':'🇧🇷','KR':'🇰🇷',
+    'AU':'🇦🇺','CA':'🇨🇦','MX':'🇲🇽','SG':'🇸🇬','TH':'🇹🇭','VN':'🇻🇳','MY':'🇲🇾',
+    'ID':'🇮🇩','PH':'🇵🇭','AE':'🇦🇪','EG':'🇪🇬','ZA':'🇿🇦','NG':'🇳🇬','UA':'🇺🇦',
+    'RO':'🇷🇴','PT':'🇵🇹','SE':'🇸🇪','NO':'🇳🇴','DK':'🇩🇰','FI':'🇫🇮','CH':'🇨🇭',
+    'AT':'🇦🇹','BE':'🇧🇪','GR':'🇬🇷','CZ':'🇨🇿','HU':'🇭🇺','SK':'🇸🇰','HR':'🇭🇷',
+    'RS':'🇷🇸','BG':'🇧🇬','LT':'🇱🇹','LV':'🇱🇻','EE':'🇪🇪','IS':'🇮🇸','IE':'🇮🇪',
+    'NZ':'🇳🇿','AR':'🇦🇷','CL':'🇨🇱','CO':'🇨🇴','PE':'🇵🇪','IL':'🇮🇱','SA':'🇸🇦',
+    'PK':'🇵🇰','BD':'🇧🇩','LK':'🇱🇰','MM':'🇲🇲','KH':'🇰🇭','NP':'🇳🇵',
+  };
+
+  const countryNames = {
+    'CN':'Китай','IN':'Индия','US':'США','DE':'Германия','FR':'Франция','GB':'Великобритания',
+    'JP':'Япония','TR':'Турция','PL':'Польша','NL':'Нидерланды','IT':'Италия','ES':'Испания',
+    'BR':'Бразилия','KR':'Ю. Корея','AU':'Австралия','CA':'Канада','MX':'Мексика',
+    'SG':'Сингапур','TH':'Таиланд','VN':'Вьетнам','MY':'Малайзия','ID':'Индонезия',
+    'PH':'Филиппины','AE':'ОАЭ','EG':'Египет','ZA':'ЮАР','NG':'Нигерия','UA':'Украина',
+    'RO':'Румыния','PT':'Португалия','SE':'Швеция','NO':'Норвегия','DK':'Дания',
+    'FI':'Финляндия','CH':'Швейцария','AT':'Австрия','BE':'Бельгия','GR':'Греция',
+    'CZ':'Чехия','HU':'Венгрия','SK':'Словакия','HR':'Хорватия','RS':'Сербия',
+    'BG':'Болгария','LT':'Литва','LV':'Латвия','EE':'Эстония','IS':'Исландия',
+    'IE':'Ирландия','NZ':'Новая Зеландия','AR':'Аргентина','CL':'Чили','CO':'Колумбия',
+    'PE':'Перу','IL':'Израиль','SA':'Саудовская Аравия','PK':'Пакистан','BD':'Бангладеш',
+    'LK':'Шри-Ланка','MM':'Мьянма','KH':'Камбоджа','NP':'Непал',
+  };
+
+  let allHolidays = [];
+  let currentView = 'today';
+
+  function toISO(d) { return d.toISOString().split('T')[0]; }
+  function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+
+  function setView(v, e) {
+    currentView = v;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (e && e.target) e.target.classList.add('active');
+    renderHolidays();
+  }
+
+  async function load() {
+    try {
+      const res = await fetch('https://date.nager.at/api/v3/NextPublicHolidaysWorldwide');
+      if (!res.ok) throw new Error();
+      allHolidays = await res.json();
+      document.getElementById('loading').style.display = 'none';
+      renderHolidays();
+    } catch {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('error-box').style.display = 'block';
+    }
+  }
+
+  function renderHolidays() {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const todayISO = toISO(today);
+    const search = document.getElementById('search').value.toLowerCase().trim();
+
+    let maxDate;
+    if (currentView === 'today') maxDate = todayISO;
+    else if (currentView === 'week') maxDate = toISO(addDays(today, 7));
+    else maxDate = toISO(addDays(today, 30));
+
+    let filtered = allHolidays.filter(h => h.date >= todayISO && h.date <= maxDate);
+
+    if (search) {
+      filtered = filtered.filter(h => {
+        const cn = (countryNames[h.countryCode] || '').toLowerCase();
+        const name = (h.name || '').toLowerCase();
+        const local = (h.localName || '').toLowerCase();
+        return cn.includes(search) || name.includes(search) || local.includes(search) || h.countryCode.toLowerCase().includes(search);
+      });
+    }
+
+    const totalCountries = [...new Set(filtered.map(h => h.countryCode))].length;
+    document.getElementById('stat-today').textContent = allHolidays.filter(h => h.date === todayISO).length;
+    document.getElementById('stat-countries').textContent = totalCountries;
+    document.getElementById('stat-total').textContent = filtered.length;
+
+    const byDate = {};
+    filtered.forEach(h => { if (!byDate[h.date]) byDate[h.date] = []; byDate[h.date].push(h); });
+    const sortedDates = Object.keys(byDate).sort();
+
+    const listEl = document.getElementById('holiday-list');
+
+    if (sortedDates.length === 0) {
+      listEl.innerHTML = `<div class="empty">Праздников в выбранном периоде не найдено</div>`;
+      return;
+    }
+
+    listEl.innerHTML = sortedDates.map(date => {
+      const isToday = date === todayISO;
+      const dateObj = new Date(date + 'T00:00:00');
+      const dateStr = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long' });
+
+      const rows = byDate[date].map(h => {
+        const flag = flagMap[h.countryCode] || '🌐';
+        const cn = countryNames[h.countryCode] || h.countryCode;
+        const showEn = h.localName && h.localName !== h.name;
+        return `
+          <div class="holiday-row">
+            <div class="flag">${flag}</div>
+            <div class="holiday-info">
+              <div class="holiday-name">${h.localName || h.name}</div>
+              ${showEn ? `<div class="holiday-name-en">${h.name}</div>` : ''}
+            </div>
+            <div class="country-name">${cn}</div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="date-group">
+          <div class="date-header">
+            <span class="date-label">${dateStr.toUpperCase()}</span>
+            ${isToday ? `<span class="today-badge">сегодня</span>` : ''}
+          </div>
+          <div class="holiday-card">${rows}</div>
+        </div>`;
+    }).join('');
+  }
+
+  const now = new Date();
+  document.getElementById('header-date').textContent =
+    now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  load();
+</script>
+</body>
+</html>
